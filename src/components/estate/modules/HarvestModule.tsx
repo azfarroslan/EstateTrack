@@ -424,12 +424,25 @@ export function HarvestAuditReport({ harvests, plots, liveRate, onClose }: any) 
     setExporting(true);
     try {
       await new Promise(r => setTimeout(r, 400));
-      const canvas = await html2canvas(input, { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
+      const canvas = await html2canvas(input, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: '#ffffff',
+        onclone: (clonedDoc) => {
+          const styleTags = clonedDoc.getElementsByTagName('style');
+          for (let i = styleTags.length - 1; i >= 0; i--) styleTags[i].remove();
+          const linkTags = clonedDoc.getElementsByTagName('link');
+          for (let i = linkTags.length - 1; i >= 0; i--) {
+            if (linkTags[i].rel === 'stylesheet') linkTags[i].remove();
+          }
+        }
+      });
       const imgData = canvas.toDataURL('image/png');
       const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
       const pdfWidth = pdf.internal.pageSize.getWidth();
+      const imgProps = pdf.getImageProperties(imgData);
       const contentWidth = pdfWidth - 20;
-      const contentHeight = (canvas.height * contentWidth) / canvas.width;
+      const contentHeight = (imgProps.height * contentWidth) / imgProps.width;
       pdf.addImage(imgData, 'PNG', 10, 10, contentWidth, contentHeight);
       pdf.save(`EstateTrack-Harvest-Audit-${format(new Date(), 'yyyyMMdd')}.pdf`);
       setExported(true);
@@ -486,16 +499,16 @@ export function HarvestAuditReport({ harvests, plots, liveRate, onClose }: any) 
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '20px', marginBottom: '60px' }}>
-            <div style={{ backgroundColor: '#f0fdf4', padding: '24px', borderRadius: '24px', border: '1px solid #dcfce7' }}>
+          <div style={{ display: 'flex', gap: '20px', marginBottom: '60px' }}>
+            <div style={{ flex: 1, backgroundColor: '#f0fdf4', padding: '24px', borderRadius: '24px', border: '1px solid #dcfce7' }}>
               <p style={{ fontSize: '11px', fontWeight: '800', color: '#059669', textTransform: 'uppercase', letterSpacing: '0.1em', margin: 0 }}>Total Tonnage</p>
               <p style={{ fontSize: '28px', fontWeight: '900', color: '#064e3b', margin: '8px 0 0 0' }}>{(totalKg / 1000).toFixed(2)} Tons</p>
             </div>
-            <div style={{ backgroundColor: '#fffbeb', padding: '24px', borderRadius: '24px', border: '1px solid #fef3c7' }}>
+            <div style={{ flex: 1, backgroundColor: '#fffbeb', padding: '24px', borderRadius: '24px', border: '1px solid #fef3c7' }}>
               <p style={{ fontSize: '11px', fontWeight: '800', color: '#b45309', textTransform: 'uppercase', letterSpacing: '0.1em', margin: 0 }}>Fruit Bunches</p>
               <p style={{ fontSize: '28px', fontWeight: '900', color: '#78350f', margin: '8px 0 0 0' }}>{totalBunches.toLocaleString()}</p>
             </div>
-            <div style={{ backgroundColor: '#f8fafc', padding: '24px', borderRadius: '24px', border: '1px solid #f1f5f9' }}>
+            <div style={{ flex: 1, backgroundColor: '#f8fafc', padding: '24px', borderRadius: '24px', border: '1px solid #f1f5f9' }}>
               <p style={{ fontSize: '11px', fontWeight: '800', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.1em', margin: 0 }}>Market Value (EST)</p>
               <p style={{ fontSize: '28px', fontWeight: '900', color: '#0f172a', margin: '8px 0 0 0' }}>{formatMYR(totalValue)}</p>
             </div>
